@@ -31,6 +31,7 @@
 # d bookmarkname - deletes the bookmark
 # d [TAB] - tab completion is available
 # l - list all bookmarks
+# c - cleans all bookmarks associated with nonexistent directories
 
 # setup file to store bookmarks
 if [ ! -n "$SDIRS" ]; then
@@ -92,6 +93,7 @@ function check_help {
         echo 'p <bookmark_name> - Prints the directory associated with "bookmark_name"'
         echo 'd <bookmark_name> - Deletes the bookmark'
         echo 'l                 - Lists all available bookmarks'
+        echo 'c                 - Cleans all bookmarks associated with nonexistent directories'
         kill -SIGINT $$
     fi
 }
@@ -105,12 +107,24 @@ function l {
     env | sort | awk '/^DIR_.+/{split(substr($0,5),parts,"="); printf("\033[0;33m%-20s\033[0m %s\n", parts[1], parts[2]);}'
     
     # uncomment this line if color output is not working with the line above
-    # env | grep "^DIR_" | cut -c5- | sort |grep "^.*=" 
+    # env | grep "^DIR_" | cut -c5- | sort | grep "^.*=" 
 }
 # list bookmarks without dirname
 function _l {
     source $SDIRS
     env | grep "^DIR_" | cut -c5- | sort | grep "^.*=" | cut -f1 -d "=" 
+}
+
+# clean bookmarks associated with nonexistent directories
+function c {
+    check_help "$1"
+    source "$SDIRS"
+
+    while IFS='=' read -r bookmark_name dir; do
+        if [ ! -d "$dir" ]; then
+            d "$bookmark_name"
+        fi
+    done < <(env | grep "^DIR_" | cut -c5-)
 }
 
 # validate bookmark name
